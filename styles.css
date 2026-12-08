@@ -501,7 +501,7 @@ tr.model.mt-pf .model-name { color: var(--ink); }
 .rc-table th, .rc-table td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: left; }
 .rc-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rc-table tbody th { font-weight: 600; }
-.rc-table tr.rc-you td, .rc-table tr.rc-you th { background: var(--surface-2); }
+.rc-table tr.rc-yourow td, .rc-table tr.rc-yourow th { background: var(--surface-2); }
 .rc-table tr.rc-good th::after { content: " · best"; color: var(--ok); font-weight: 600; font-size: 12px; }
 .rc-table tr.rc-bad th::after { content: " · biggest miss"; color: var(--error); font-weight: 600; font-size: 12px; }
 .rc-call { white-space: nowrap; }

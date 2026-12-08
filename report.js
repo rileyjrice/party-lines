@@ -161,9 +161,7 @@
           })();
       const tile = (label, big, sub) => `<div class="rc-tile"><span class="rc-label">${label}</span><span class="rc-big">${big}</span><span class="rc-sub">${sub}</span></div>`;
       const vs = d.others.map(o => {
-        let closer = 0, n = 0;
-        d.races.forEach(x => { const t = o.per[x.st.id]; if (x.mine && x.mine.miss !== null && t && t.miss !== null) { n++; if (x.mine.miss < t.miss - 1e-9) closer++; } });
-        return `<tr><th scope="row">${esc(o.name)}</th><td class="num">${o.called}/${d.nRes}</td><td class="num">${o.avg === null ? "—" : one(o.avg)}</td><td class="num"${leanStyle(o.lean)}>${o.lean === null ? "—" : leanText(o.lean)}</td><td class="num">${n ? `${closer}<span class="rc-wide"> of ${n}</span>` : "—"}</td></tr>`;
+        return `<tr><th scope="row">${esc(o.name)}</th><td class="num">${o.called}/${d.nRes}</td><td class="num">${o.avg === null ? "—" : one(o.avg)}</td><td class="num"${leanStyle(o.lean)}>${o.lean === null ? "—" : leanText(o.lean)}</td></tr>`;
       }).join("");
       const card = (title, x, body) => x ? `<div class="rc-card"><span class="rc-label">${title}</span><span class="rc-state">${esc(x.st.name)}</span><p>${body}</p></div>` : "";
       const pickVs = x => `You said <b class="${cls(x.st, x.mine.g)}">${fmt(x.st, x.mine.g)}</b>, it was <b class="${cls(x.st, x.r.v)}">${fmt(x.st, x.r.v)}</b>.`;
@@ -185,8 +183,8 @@
         `</div>` +
         `<div class="rc-sec"><h3>Your lean</h3><p>${leanLine}</p><div class="rc-fig"><svg class="rc-strip" id="rc-strip" role="img" aria-label="Partisan lean of every player, with yours highlighted"></svg><div class="rc-tip" id="rc-tip" hidden></div></div>` +
           `</div>` +
-        `<div class="rc-sec"><h3>You versus the crowd and the models</h3><div class="table-wrap"><table class="rc-table"><thead><tr><th></th><th class="num">Winners</th><th class="num">Avg miss</th><th class="num">Lean</th><th class="num"><span class="rc-wide">You were </span>closer</th></tr></thead><tbody>` +
-          `<tr class="rc-you"><th scope="row">You</th><td class="num">${me.called}/${d.nRes}</td><td class="num">${me.avg === null ? "—" : one(me.avg)}</td><td class="num"${leanStyle(me.lean)}>${me.lean === null ? "—" : leanText(me.lean)}</td><td class="num"></td></tr>${vs}</tbody></table></div></div>` +
+        `<div class="rc-sec"><h3>You versus the crowd and the models</h3><div class="table-wrap"><table class="rc-table"><thead><tr><th></th><th class="num">Winners</th><th class="num">Avg miss</th><th class="num">Lean</th></tr></thead><tbody>` +
+          `<tr class="rc-yourow"><th scope="row">You</th><td class="num">${me.called}/${d.nRes}</td><td class="num">${me.avg === null ? "—" : one(me.avg)}</td><td class="num"${leanStyle(me.lean)}>${me.lean === null ? "—" : leanText(me.lean)}</td></tr>${vs}</tbody></table></div></div>` +
         `<div class="rc-cards">` +
           card("Best call", d.best, d.best && `${pickVs(d.best)} Off by ${one(d.best.mine.miss)}, ${d.best.rank === 1 ? "the closest" : ord(d.best.rank) + " closest"} of ${d.best.of}.`) +
           card("Biggest miss", d.worst, d.worst && `${pickVs(d.worst)} Off by ${one(d.worst.mine.miss)}${d.worst.mine.ok ? ", though you still called the winner" : ""}.`) +
