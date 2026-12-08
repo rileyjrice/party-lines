@@ -126,20 +126,38 @@
     const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hex(lk.salt), iterations: lk.iterations }, base, 256);
     return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
   }
+  // The intro under the logo becomes the archive message (there's no banner in the archive)
+  function mountIntro(a) {
+    const sub = document.querySelector(".mast-sub");
+    if (!sub) return;
+    let when = "";
+    try { when = new Date(a.results.final_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" }); } catch (e) {}
+    sub.textContent = `The 2026 game is over. Here's how ${a.players.length} players called 16 Senate races. ` +
+      `Results are official as of ${when || "November 2026"}, though actual margins may shift slightly, and players appear under anonymous names. Thanks for playing, and see you in 2028!`;
+  }
+  // "Which one is me?" under Viewing as: a small email field that opens on click
   function mountFinder(a) {
-    const lk = a.lookup, anchor = document.getElementById("seal-banner");
+    const lk = a.lookup, anchor = document.getElementById("account");
     if (!lk || !anchor || !(window.crypto && crypto.subtle) || document.getElementById("find-me")) return;
-    const box = document.createElement("form");
+    const box = document.createElement("div");
     box.id = "find-me";
-    box.className = "banner find-me";
-    box.innerHTML = `<p><strong>Played in 2026?</strong> Enter the email you signed in with to find your anonymous name. It's checked in your browser and never sent anywhere.</p>` +
-      `<div class="find-row"><input type="email" id="find-email" autocomplete="email" placeholder="you@example.com" required aria-label="Email you played with"><button type="submit" class="btn">Find my name</button></div>` +
+    box.className = "find-me";
+    box.innerHTML = `<button type="button" class="linkbtn" id="find-toggle" aria-expanded="false" aria-controls="find-form">Which one is me?</button>` +
+      `<form id="find-form" hidden><input type="email" id="find-email" autocomplete="email" placeholder="Email you played with" required aria-label="Email you played with"><button type="submit" class="btn">Find</button>` +
+      `<p class="find-hint">Checked in your browser, never sent anywhere.</p></form>` +
       `<p class="find-out" id="find-out" role="status"></p>`;
     anchor.after(box);
-    const out = box.querySelector("#find-out"), btn = box.querySelector("button");
-    box.addEventListener("submit", async e => {
+    const form = box.querySelector("#find-form"), toggle = box.querySelector("#find-toggle");
+    const out = box.querySelector("#find-out"), btn = form.querySelector("button");
+    toggle.onclick = () => {
+      const open = form.hidden;
+      form.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) form.querySelector("input").focus(); else out.textContent = "";
+    };
+    form.addEventListener("submit", async e => {
       e.preventDefault();
-      const email = box.querySelector("#find-email").value.trim().toLowerCase();
+      const email = form.querySelector("#find-email").value.trim().toLowerCase();
       if (!email) return;
       btn.disabled = true;
       out.textContent = "Checking…";
@@ -147,11 +165,11 @@
         const id = lk.entries[await hashEmail(email, lk)];
         const p = id && a.players.find(x => x.id === id);
         if (p) {
-          out.innerHTML = `You played as <b></b>. <button type="button" class="linkbtn" id="find-go">View the game as you</button>`;
+          out.innerHTML = `You played as <b></b>. <button type="button" class="linkbtn" id="find-go">View as you</button>`;
           out.querySelector("b").textContent = p.name;
-          out.querySelector("#find-go").onclick = () => { window.PL_viewAs(p.id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+          out.querySelector("#find-go").onclick = () => { window.PL_viewAs(p.id); form.hidden = true; toggle.setAttribute("aria-expanded", "false"); out.textContent = ""; };
         } else {
-          out.textContent = "That email isn't in the archive. Try the address you used to sign in, or ask Riley.";
+          out.textContent = "That email isn't in the archive. Try the one you signed in with, or ask Riley.";
         }
       } catch (err) {
         out.textContent = "Couldn't check that email in this browser.";
@@ -160,5 +178,5 @@
     });
   }
   const ready = new Promise(r => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r) : r()));
-  Promise.all([data, ready]).then(([a]) => mountFinder(a)).catch(() => {});
+  Promise.all([data, ready]).then(([a]) => { mountIntro(a); mountFinder(a); }).catch(() => {});
 })();

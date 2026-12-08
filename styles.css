@@ -45,7 +45,7 @@
 html { scrollbar-gutter: stable; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
-.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -223,7 +223,7 @@ td.win { font-weight: 700; }
 .seg button { white-space: nowrap; }
 
 /* Panels: rules, sign-in, join, leaderboard */
-.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px; align-content: start; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .panel h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: 0.02em; }
 .panel h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; }
 .panel p { margin: 0; text-wrap: pretty; }
@@ -450,10 +450,14 @@ tr.model.mt-pf .model-name { color: var(--ink); }
 .model-about { margin: -14px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: 13px; color: var(--ink-2); max-width: 760px; }
 .model-about a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
-/* Archive: "Played in 2026? Find your anonymous name" */
-.banner.find-me { border-color: var(--rule); }
-.find-me .find-row { display: flex; gap: 8px; flex: 1 1 100%; flex-wrap: wrap; }
-.find-me input { font: inherit; font-size: 14px; padding: 7px 10px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); flex: 1 1 220px; min-width: 0; }
-.find-me .btn { margin: 0; }
-.find-me .find-out { flex-basis: 100%; }
+/* Archive: "Which one is me?" under the Viewing as menu */
+.find-me { display: grid; gap: 6px; justify-items: end; max-width: 320px; font-size: 13px; }
+.find-me form { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.find-me form[hidden] { display: none; }
+.find-me input { font: inherit; font-size: 13px; padding: 5px 8px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); flex: 1 1 180px; min-width: 0; }
+.find-me .btn { margin: 0; padding: 5px 12px; font-size: 13px; }
+.find-me .find-hint { margin: 0; flex-basis: 100%; text-align: right; font-size: 11px; color: var(--ink-3); }
+.find-me .find-out { margin: 0; text-align: right; color: var(--ink-2); }
 .find-me .find-out:empty { display: none; }
+.find-me .find-out b { color: var(--ink); }
+@media (max-width: 560px) { .find-me, .find-me .find-out, .find-me .find-hint { justify-items: start; text-align: left; } .find-me form { justify-content: flex-start; } }

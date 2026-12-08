@@ -196,11 +196,11 @@
   }
   function renderBanner() {
     const el = $("seal-banner");
+    if (window.PL_ARCHIVE) { el.hidden = true; return; } // the archive message lives in the intro under the logo
     if (me && docs.results.final) {
       const when = docs.results.final_at ? finalWhen(docs.results.final_at) : "";
       el.className = "banner done";
-      el.innerHTML = `<p><strong>Thanks for playing Party Lines 2026!</strong> Results are considered "official" as of ${when ? `<b>${when}</b>` : "the time they were marked final"}, though actual margins may shift slightly. See you in 2028!</p>` +
-        (window.PL_ARCHIVE ? `<p>This is an archive of the final results. Players appear under anonymous names. Use <b>Viewing as</b> at the top to see the game through any player's picks, or find your own name below.</p>` : "");
+      el.innerHTML = `<p><strong>Thanks for playing Party Lines 2026!</strong> Results are considered "official" as of ${when ? `<b>${when}</b>` : "the time they were marked final"}, though actual margins may shift slightly. See you in 2028!</p>`;
       el.hidden = false;
       return;
     }
