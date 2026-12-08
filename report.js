@@ -160,7 +160,7 @@
         return `<tr><th scope="row">${esc(o.name)}</th><td class="num">${o.called}/${d.nRes}</td><td class="num">${o.avg === null ? "—" : one(o.avg)}</td><td class="num"${leanStyle(o.lean)}>${o.lean === null ? "—" : leanText(o.lean)}</td><td class="num">${n ? `${closer}<span class="rc-wide"> of ${n}</span>` : "—"}</td></tr>`;
       }).join("");
       const card = (title, x, body) => x ? `<div class="rc-card"><span class="rc-label">${title}</span><span class="rc-state">${esc(x.st.name)}</span><p>${body}</p></div>` : "";
-      const pickVs = x => `You said <b class="${cls(x.st, x.mine.g)}">${fmt(x.st, x.mine.g)}</b>; it was <b class="${cls(x.st, x.r.v)}">${fmt(x.st, x.r.v)}</b>.`;
+      const pickVs = x => `You said <b class="${cls(x.st, x.mine.g)}">${fmt(x.st, x.mine.g)}</b>, it was <b class="${cls(x.st, x.r.v)}">${fmt(x.st, x.r.v)}</b>.`;
       const rows = d.races.map(x => {
         const g = x.mine ? x.mine.g : null;
         const tag = x === d.best ? " rc-good" : x === d.worst ? " rc-bad" : "";
