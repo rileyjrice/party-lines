@@ -50,7 +50,9 @@
   const dirty = {}, inflight = {}, again = {}, timers = {};
   let channel = null, refreshT = null, pollT = null;
   let confirmOpen = false, entryError = "";
-  let tab = load("pl-tab") || "picks";
+  // The archive remembers tabs under its own key, so everyone (game-time players included) first lands on the Leaderboard
+  const TAB_KEY = window.PL_ARCHIVE ? "pl-tab-archive" : "pl-tab";
+  let tab = load(TAB_KEY) || (window.PL_ARCHIVE ? "leaderboard" : "picks");
   let compareId = load("pl-compare");
   let compareView = ["all", "pf", "one"].includes(load("pl-cmpview")) ? load("pl-cmpview") : "all";
   let everyone = []; // every sealed player's picks, for the Everyone view (visible once you've sealed)
@@ -1286,7 +1288,7 @@
     tab = b.dataset.tab;
     confirmOpen = false;
     entryError = "";
-    save("pl-tab", tab);
+    save(TAB_KEY, tab);
     hideTip();
     if (tab === "leaderboard") scheduleRefresh();
     if (tab === "compare") { loadThem(); if (compareView === "all") loadEveryone().then(renderAll); }
@@ -1640,7 +1642,7 @@
     $("join-code").value = "";
     msg.textContent = "";
     tab = "picks";
-    save("pl-tab", tab);
+    save(TAB_KEY, tab);
     await onSession(session, true);
   });
 
