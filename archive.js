@@ -11,6 +11,7 @@
     if (!r.ok) throw new Error("archive.json " + r.status);
     return r.json();
   });
+  window.PL_archiveData = data; // the report card (report.js) reads the same data
 
   // Same rules as private.signed() and private.sgn()
   const signed = p => {
@@ -143,17 +144,19 @@
     box.id = "find-me";
     box.className = "find-me";
     box.innerHTML = `<button type="button" class="linkbtn" id="find-toggle" aria-expanded="false" aria-controls="find-form">Which one is me?</button>` +
-      `<form id="find-form" hidden><input type="email" id="find-email" autocomplete="email" placeholder="Email you played with" required aria-label="Email you played with"><button type="submit" class="btn">Find</button>` +
+      `<form id="find-form" hidden><input type="email" id="find-email" autocomplete="email" placeholder="Enter your email" required aria-label="Enter your email"><button type="submit" class="btn">Find</button>` +
       `<p class="find-hint">Checked in your browser, never sent anywhere.</p></form>` +
       `<p class="find-out" id="find-out" role="status"></p>`;
     anchor.after(box);
     const form = box.querySelector("#find-form"), toggle = box.querySelector("#find-toggle");
-    const out = box.querySelector("#find-out"), btn = form.querySelector("button");
+    const out = box.querySelector("#find-out"), btn = form.querySelector("button"), hint = form.querySelector(".find-hint");
+    // The privacy hint shows while typing, and goes away once an email has been found
+    form.querySelector("input").addEventListener("input", () => { hint.hidden = false; });
     toggle.onclick = () => {
       const open = form.hidden;
       form.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
-      if (open) form.querySelector("input").focus(); else out.textContent = "";
+      if (open) form.querySelector("input").focus(); else { out.textContent = ""; hint.hidden = false; }
     };
     form.addEventListener("submit", async e => {
       e.preventDefault();
@@ -164,10 +167,11 @@
       try {
         const id = lk.entries[await hashEmail(email, lk)];
         const p = id && a.players.find(x => x.id === id);
+        hint.hidden = !!p;
         if (p) {
           out.innerHTML = `You played as <b></b>. <button type="button" class="linkbtn" id="find-go">View as you</button>`;
           out.querySelector("b").textContent = p.name;
-          out.querySelector("#find-go").onclick = () => { window.PL_viewAs(p.id); form.hidden = true; toggle.setAttribute("aria-expanded", "false"); out.textContent = ""; };
+          out.querySelector("#find-go").onclick = () => { window.PL_viewAs(p.id); form.hidden = true; toggle.setAttribute("aria-expanded", "false"); out.textContent = ""; hint.hidden = false; };
         } else {
           out.textContent = "That email isn't in the archive. Try the one you signed in with, or ask Riley.";
         }

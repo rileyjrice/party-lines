@@ -1226,6 +1226,7 @@
       $("signout").onclick = signOut;
     }
     document.querySelector('#tabs [data-tab="results"]').hidden = !isAdmin();
+    document.querySelector('#tabs [data-tab="report"]').hidden = !window.PL_ARCHIVE; // the report card is an archive feature
     document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
     const dist = member && tab === "compare" && compareView === "all";
     const pfView = member && tab === "compare" && compareView === "pf";
@@ -1249,6 +1250,7 @@
     $("entry-sec").hidden = !member || !(tab === "picks" || tab === "results");
     $("score").hidden = !member || dist || pfView || !(tab === "picks" || tab === "compare");
     $("leaderboard").hidden = !member || tab !== "leaderboard";
+    $("report").hidden = !member || tab !== "report";
     $("compare-bar").hidden = !member || tab !== "compare";
     if (!member || tab !== "compare") $("model-about").hidden = true;
     if (!member || tab !== "leaderboard") $("headline").hidden = true;
@@ -1266,6 +1268,7 @@
       renderBoard();
       return;
     }
+    if (tab === "report") { if (window.PL_renderReport) window.PL_renderReport($("report"), uid()); return; }
     if (tab === "rules") return;
     renderCompareBar();
     if (tab === "compare" && compareView === "all") { renderDist(); return; }
@@ -1570,7 +1573,8 @@
     DEADLINE = Number.isFinite(mine) ? Math.max(GAME_DEADLINE, mine) : GAME_DEADLINE;
     wasPast = pastDeadline();
     if (tab === "results" && !me.is_admin) tab = "picks";
-    if (!["picks", "compare", "leaderboard", "rules", "results"].includes(tab)) tab = "picks";
+    if (tab === "report" && !window.PL_ARCHIVE) tab = "picks";
+    if (!["picks", "compare", "leaderboard", "report", "rules", "results"].includes(tab)) tab = "picks";
     await loadAll();
     subscribe();
     renderAll();
