@@ -91,7 +91,7 @@
     const lim = Math.ceil(ext / 2) * 2, pad = 16, R = 3.5, gap = 8;
     const x = v => pad + (v + lim) / (2 * lim) * (W - 2 * pad);
     const side = v => (Math.abs(v) < 0.05 ? "e" : v < 0 ? "d" : "r");
-    const bins = {}, dots = d.all.filter(p => p.lean !== null).map(p => {
+    const bins = {}, dots = d.all.filter(p => p.lean !== null && p.id !== d.me.id).map(p => {
       const k = Math.round(x(p.lean) / gap);
       return { p, cx: x(p.lean), n: (bins[k] = (bins[k] || 0) + 1) - 1, k };
     });
@@ -100,7 +100,12 @@
       const k = Math.round(x(o.lean) / gap);
       return { o, cx: x(o.lean), n: (bins[k] = (bins[k] || 0) + 1) - 1, k };
     });
-    const tallest = Math.max(0, ...dots.map(o => o.n), ...tris.map(t => t.n));
+    // you go on top of your own stack, so the "You" label sits directly on your dot with nothing in between
+    const mine = d.me.lean === null ? null : (() => {
+      const k = Math.round(x(d.me.lean) / gap);
+      return { p: d.me, cx: x(d.me.lean), n: (bins[k] = (bins[k] || 0) + 1) - 1 + 0.4, k };
+    })();
+    const tallest = Math.max(0, ...dots.map(o => o.n), ...tris.map(t => t.n), mine ? mine.n + 2.6 : 0);
     const y = 48 + tallest * gap + 12;                       // the axis
     const H = y + 26;
     svg.setAttribute("height", H);
@@ -115,22 +120,23 @@
       if (W > 420 || t === 0 || Math.abs(t) === lim) h += `<text x="${x(t)}" y="${y + 18}" text-anchor="middle" class="rc-tick">${t === 0 ? "even" : leanText(t)}</text>`;
     }
     const cy = o => y - R - 4 - o.n * gap;
-    let mine = null;
     dots.forEach(o => {
-      if (o.p.id === d.me.id) { mine = o; return; }
       h += `<circle cx="${o.cx}" cy="${cy(o)}" r="${R}" class="rc-dot rc-${side(o.p.lean)}" data-tip="${esc(o.p.name)} · ${leanText(o.p.lean)}"/>`;
     });
-    if (mine) {
-      const near = Math.max(...[-2, -1, 0, 1, 2].map(j => bins[mine.k + j] || 0)); // clear the neighbouring stacks too
-      const topY = y - R - 4 - (near - 1) * gap - 12;
-      const anchor = mine.cx > W - 40 ? "end" : mine.cx < 40 ? "start" : "middle";
-      h += `<circle cx="${mine.cx}" cy="${cy(mine)}" r="6.5" class="rc-me rc-${side(mine.p.lean)}" data-tip="You (${esc(mine.p.name)}) · ${leanText(mine.p.lean)}"/>` +
-        `<text x="${mine.cx}" y="${Math.min(topY, cy(mine) - 10)}" text-anchor="${anchor}" class="rc-you">You</text>`;
-    }
     tris.forEach(t => {
       const c = cy(t);
       h += `<path d="M${t.cx - 6} ${c + 4.5} L${t.cx} ${c - 6} L${t.cx + 6} ${c + 4.5} Z" class="rc-mark mk-${esc(t.o.key)}" data-tip="${esc(t.o.name)} · ${leanText(t.o.lean)}"/>`;
     });
+    if (mine) {
+      // the label sits above every nearby stack, joined to your dot by a short line, so it can't be read as
+      // belonging to a neighbouring dot or triangle
+      const c = cy(mine), anchor = mine.cx > W - 30 ? "end" : mine.cx < 30 ? "start" : "middle";
+      const near = Math.max(...[-2, -1, 0, 1, 2].map(j => bins[mine.k + j] || 0));
+      const ly = Math.max(30, Math.min(c - 20, y - R - 4 - (near - 1) * gap - 16));
+      h += `<line x1="${mine.cx}" x2="${mine.cx}" y1="${ly + 3}" y2="${c - 7}" class="rc-youline"/>` +
+        `<circle cx="${mine.cx}" cy="${c}" r="6.5" class="rc-me rc-${side(mine.p.lean)}" data-tip="You (${esc(mine.p.name)}) · ${leanText(mine.p.lean)}"/>` +
+        `<text x="${mine.cx}" y="${ly}" text-anchor="${anchor}" class="rc-you">You</text>`;
+    }
     svg.innerHTML = h;
   }
 
