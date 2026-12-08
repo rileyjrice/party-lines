@@ -449,3 +449,11 @@ tr.model.mt-pf .model-name { color: var(--ink); }
 /* Short introduction to a forecasting model on Compare */
 .model-about { margin: -14px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: 13px; color: var(--ink-2); max-width: 760px; }
 .model-about a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Archive: "Played in 2026? Find your anonymous name" */
+.banner.find-me { border-color: var(--rule); }
+.find-me .find-row { display: flex; gap: 8px; flex: 1 1 100%; flex-wrap: wrap; }
+.find-me input { font: inherit; font-size: 14px; padding: 7px 10px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); flex: 1 1 220px; min-width: 0; }
+.find-me .btn { margin: 0; }
+.find-me .find-out { flex-basis: 100%; }
+.find-me .find-out:empty { display: none; }

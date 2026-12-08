@@ -116,4 +116,49 @@
     removeChannel: () => {},
   };
   window.supabase = { createClient: () => client };
+
+  // "Find your name": a player types the email they signed in with and learns their anonymous name.
+  // archive.json holds no email addresses, only a slow one-way hash of each (PBKDF2), so the list of
+  // who played can't be read off the page; the check runs entirely in the visitor's browser.
+  async function hashEmail(email, lk) {
+    const hex = s => new Uint8Array(s.match(/../g).map(h => parseInt(h, 16)));
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(email), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: hex(lk.salt), iterations: lk.iterations }, base, 256);
+    return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  function mountFinder(a) {
+    const lk = a.lookup, anchor = document.getElementById("seal-banner");
+    if (!lk || !anchor || !(window.crypto && crypto.subtle) || document.getElementById("find-me")) return;
+    const box = document.createElement("form");
+    box.id = "find-me";
+    box.className = "banner find-me";
+    box.innerHTML = `<p><strong>Played in 2026?</strong> Enter the email you signed in with to find your anonymous name. It's checked in your browser and never sent anywhere.</p>` +
+      `<div class="find-row"><input type="email" id="find-email" autocomplete="email" placeholder="you@example.com" required aria-label="Email you played with"><button type="submit" class="btn">Find my name</button></div>` +
+      `<p class="find-out" id="find-out" role="status"></p>`;
+    anchor.after(box);
+    const out = box.querySelector("#find-out"), btn = box.querySelector("button");
+    box.addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = box.querySelector("#find-email").value.trim().toLowerCase();
+      if (!email) return;
+      btn.disabled = true;
+      out.textContent = "Checking…";
+      try {
+        const id = lk.entries[await hashEmail(email, lk)];
+        const p = id && a.players.find(x => x.id === id);
+        if (p) {
+          out.innerHTML = `You played as <b></b>. <button type="button" class="linkbtn" id="find-go">View the game as you</button>`;
+          out.querySelector("b").textContent = p.name;
+          out.querySelector("#find-go").onclick = () => { window.PL_viewAs(p.id); window.scrollTo({ top: 0, behavior: "smooth" }); };
+        } else {
+          out.textContent = "That email isn't in the archive. Try the address you used to sign in, or ask Riley.";
+        }
+      } catch (err) {
+        out.textContent = "Couldn't check that email in this browser.";
+      }
+      btn.disabled = false;
+    });
+  }
+  const ready = new Promise(r => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", r) : r()));
+  Promise.all([data, ready]).then(([a]) => mountFinder(a)).catch(() => {});
 })();
