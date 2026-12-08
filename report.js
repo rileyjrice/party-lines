@@ -82,12 +82,11 @@
 
   // Lean strip: blue half for leaning too Democratic, red half for too Republican. Every player is a dot
   // in the color of their lean, stacked where they overlap; yours is larger and labeled "You". The
-  // Players' Forecast and the models sit on their own rows below the axis.
+  // Players' Forecast and the models are triangles in the same stacks (gray, green, purple); hover names them.
   function drawStrip(svg, d) {
     const W = svg.clientWidth;
     if (!W) return;
-    // crowd and models, left to right, so each label (drawn to the left of its marker) never crosses another guide line
-    const marks = d.others.filter(o => o.lean !== null).sort((p, q) => p.lean - q.lean);
+    const marks = d.others.filter(o => o.lean !== null);
     const ext = Math.max(4, ...d.leans.map(Math.abs), ...marks.map(o => Math.abs(o.lean)));
     const lim = Math.ceil(ext / 2) * 2, pad = 16, R = 3.5, gap = 8;
     const x = v => pad + (v + lim) / (2 * lim) * (W - 2 * pad);
@@ -96,10 +95,14 @@
       const k = Math.round(x(p.lean) / gap);
       return { p, cx: x(p.lean), n: (bins[k] = (bins[k] || 0) + 1) - 1, k };
     });
-    const tallest = Math.max(0, ...dots.map(o => o.n));
+    // the crowd and the models join the same stacks, on top of the players
+    const tris = marks.map(o => {
+      const k = Math.round(x(o.lean) / gap);
+      return { o, cx: x(o.lean), n: (bins[k] = (bins[k] || 0) + 1) - 1, k };
+    });
+    const tallest = Math.max(0, ...dots.map(o => o.n), ...tris.map(t => t.n));
     const y = 48 + tallest * gap + 12;                       // the axis
-    const rowY = i => y + 40 + i * 18;                       // crowd and model rows
-    const H = rowY(marks.length - 1) + 10;
+    const H = y + 26;
     svg.setAttribute("height", H);
     let h = `<rect x="${x(-lim)}" y="20" width="${x(0) - x(-lim)}" height="${y - 20}" class="rc-wd"/>` +
       `<rect x="${x(0)}" y="20" width="${x(lim) - x(0)}" height="${y - 20}" class="rc-wr"/>` +
@@ -118,16 +121,15 @@
       h += `<circle cx="${o.cx}" cy="${cy(o)}" r="${R}" class="rc-dot rc-${side(o.p.lean)}" data-tip="${esc(o.p.name)} · ${leanText(o.p.lean)}"/>`;
     });
     if (mine) {
-      const topY = y - R - 4 - (bins[mine.k] - 1) * gap - 10;
+      const near = Math.max(...[-2, -1, 0, 1, 2].map(j => bins[mine.k + j] || 0)); // clear the neighbouring stacks too
+      const topY = y - R - 4 - (near - 1) * gap - 12;
       const anchor = mine.cx > W - 40 ? "end" : mine.cx < 40 ? "start" : "middle";
       h += `<circle cx="${mine.cx}" cy="${cy(mine)}" r="6.5" class="rc-me rc-${side(mine.p.lean)}" data-tip="You (${esc(mine.p.name)}) · ${leanText(mine.p.lean)}"/>` +
         `<text x="${mine.cx}" y="${Math.min(topY, cy(mine) - 10)}" text-anchor="${anchor}" class="rc-you">You</text>`;
     }
-    marks.forEach((o, i) => {
-      const cx = x(o.lean), ry = rowY(i), right = cx > W * 0.35;
-      h += `<line x1="${cx}" x2="${cx}" y1="${y}" y2="${ry - 5}" class="rc-mline"/>` +
-        `<path d="M${cx - 6} ${ry} L${cx} ${ry - 8} L${cx + 6} ${ry} Z" class="rc-mark mk-${esc(o.key)}" data-tip="${esc(o.name)} · ${leanText(o.lean)}"/>` +
-        `<text x="${right ? cx - 10 : cx + 10}" y="${ry}" text-anchor="${right ? "end" : "start"}" class="rc-mlabel mk-${esc(o.key)}">${esc(o.name)} <tspan class="rc-mval rc-v${side(o.lean)}">${leanText(o.lean)}</tspan></text>`;
+    tris.forEach(t => {
+      const c = cy(t);
+      h += `<path d="M${t.cx - 6} ${c + 4.5} L${t.cx} ${c - 6} L${t.cx + 6} ${c + 4.5} Z" class="rc-mark mk-${esc(t.o.key)}" data-tip="${esc(t.o.name)} · ${leanText(t.o.lean)}"/>`;
     });
     svg.innerHTML = h;
   }
@@ -143,8 +145,14 @@
       const leanLine = me.lean === null ? "" : Math.abs(me.lean) < 0.05
         ? "Your margins were balanced: no lean toward either party, on average."
         : `Your margins were <b${leanStyle(me.lean)}>${one(Math.abs(me.lean))} points too ${me.lean > 0 ? "Republican" : "Democratic"}</b>, on average. ` +
-          (me.lean > 0 ? "Democrats beat your margins" : "Republicans beat your margins") +
-          `, and ${sameDir === N ? "every player" : `${sameDir} of ${N} players`} leaned the same way.`;
+          (() => {
+            // how many of the other players missed in the same direction
+            const party = me.lean > 0 ? "Democrats" : "Republicans", same = sameDir - 1, rest = d.leans.length - 1;
+            if (same === 0) return `You were the only player who underestimated ${party}.`;
+            if (same === rest) return `Like every other player, you underestimated ${party}.`;
+            if (same < rest / 2) return `You underestimated ${party}, along with only ${same} of the other ${rest} players.`;
+            return `Like ${same} of the other ${rest} players, you underestimated ${party}.`;
+          })();
       const tile = (label, big, sub) => `<div class="rc-tile"><span class="rc-label">${label}</span><span class="rc-big">${big}</span><span class="rc-sub">${sub}</span></div>`;
       const vs = d.others.map(o => {
         let closer = 0, n = 0;
@@ -170,7 +178,7 @@
           tile("Partisan lean", me.lean === null ? "—" : `<span${leanStyle(me.lean)}>${leanText(me.lean)}</span>`, "average of your pick minus the result") +
         `</div>` +
         `<div class="rc-sec"><h3>Your lean</h3><p>${leanLine}</p><div class="rc-fig"><svg class="rc-strip" id="rc-strip" role="img" aria-label="Partisan lean of every player, with yours highlighted"></svg><div class="rc-tip" id="rc-tip" hidden></div></div>` +
-          `<p class="hint">Each dot is a player, colored by which way they leaned. Yours is the large one. Hover over or tap a dot to see who it is. Lean is your pick minus the actual margin, averaged over the ${d.nMargin} races with margins (Montana was winner only).</p></div>` +
+          `</div>` +
         `<div class="rc-sec"><h3>You versus the crowd and the models</h3><div class="table-wrap"><table class="rc-table"><thead><tr><th></th><th class="num">Winners</th><th class="num">Avg miss</th><th class="num">Lean</th><th class="num"><span class="rc-wide">You were </span>closer</th></tr></thead><tbody>` +
           `<tr class="rc-you"><th scope="row">You</th><td class="num">${me.called}/${d.nRes}</td><td class="num">${me.avg === null ? "—" : one(me.avg)}</td><td class="num">${me.lean === null ? "—" : leanText(me.lean)}</td><td class="num"></td></tr>${vs}</tbody></table></div></div>` +
         `<div class="rc-cards">` +

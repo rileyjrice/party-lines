@@ -490,6 +490,8 @@ tr.model.mt-pf .model-name { color: var(--ink); }
 .rc-me { stroke: var(--surface); stroke-width: 2.5; }
 .rc-dot.hot { opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
 .rc-me.hot, .rc-mark.hot { stroke: var(--ink); stroke-width: 1.5; }
+.rc-mark { stroke: var(--surface); stroke-width: 1.5; stroke-linejoin: round; }
+.rc-mark.hot { stroke: var(--ink); }
 .rc-tip { position: absolute; z-index: 2; pointer-events: none; white-space: nowrap; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
 .rc-mlabel { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
 .rc-mval { font-family: var(--font-data); font-weight: 500; fill: var(--ink-3); }
