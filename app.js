@@ -197,7 +197,8 @@
     if (me && docs.results.final) {
       const when = docs.results.final_at ? finalWhen(docs.results.final_at) : "";
       el.className = "banner done";
-      el.innerHTML = `<p><strong>Thanks for playing Party Lines 2026!</strong> Results are considered "official" as of ${when ? `<b>${when}</b>` : "the time they were marked final"}, though actual margins may shift slightly. See you in 2028!</p>`;
+      el.innerHTML = `<p><strong>Thanks for playing Party Lines 2026!</strong> Results are considered "official" as of ${when ? `<b>${when}</b>` : "the time they were marked final"}, though actual margins may shift slightly. See you in 2028!</p>` +
+        (window.PL_ARCHIVE ? `<p>This is an archive of the final results. Players appear under anonymous names. Use <b>Viewing as</b> at the top to see the game through any player's picks.</p>` : "");
       el.hidden = false;
       return;
     }
@@ -940,7 +941,8 @@
     const btns = [{ key: "all", short: "Everyone" }].concat(GROUPS).map(g =>
       `<button type="button" data-filter="${g.key}" aria-pressed="${lbFilter === g.key}">${g.short}</button>`).join("");
     const opts = groupOptions(me.grp);
-    const mine = isAdmin()
+    const mine = window.PL_ARCHIVE ? ""
+      : isAdmin()
       ? `<span class="my-grp">You're on every group's leaderboard as host</span>`
       : `<label class="my-grp">Your group <select id="my-grp">${opts}</select></label>`;
     return `<div class="lb-bar"><div class="seg" role="group" aria-label="Which leaderboard">${btns}</div>${mine}</div>` +
@@ -1193,6 +1195,7 @@
     sel.value = compareId || "";
   }
   function setStatus(text, live) {
+    if (window.PL_ARCHIVE) { text = "Archive · final results"; live = false; }
     const s = $("status");
     s.textContent = text;
     s.classList.toggle("live", !!live);
@@ -1206,7 +1209,16 @@
     $("rules").hidden = member && tab !== "rules";
     const acct = $("account");
     acct.hidden = !signedIn;
-    if (signedIn) {
+    if (signedIn && window.PL_ARCHIVE) {
+      // Archive: no accounts. Visitors pick a player to see the game as that player saw it.
+      const list = players.slice().sort((x, y) => x.display_name.toLowerCase().localeCompare(y.display_name.toLowerCase()));
+      const key = uid() + "|" + list.map(p => p.id).join(",");
+      if (acct.dataset.key !== key) {
+        acct.dataset.key = key;
+        acct.innerHTML = `<label for="viewas">Viewing as</label><select id="viewas">${list.map(p => `<option value="${esc(p.id)}"${p.id === uid() ? " selected" : ""}>${esc(p.display_name)}</option>`).join("")}</select>`;
+        $("viewas").onchange = e => window.PL_viewAs(e.target.value);
+      }
+    } else if (signedIn) {
       const who = member ? me.display_name : session.user.email;
       acct.innerHTML = `<b>${esc(who)}</b>${isAdmin() ? " · admin" : ""} · <button type="button" class="linkbtn" id="signout">Sign out</button>`;
       $("signout").onclick = signOut;

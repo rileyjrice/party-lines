@@ -1,0 +1,119 @@
+// PARTY LINES 2026 · archive mode
+// The game has ended and Supabase is retired. This file stands in for the Supabase client:
+// it serves the final results, the model forecasts and every sealed player's picks from
+// archive.json, and computes the leaderboard and the Players' Forecast the same way the
+// database did (see supabase/schema.sql: leaderboard() and players_forecast()).
+// Players are shown under anonymous names. Nothing can be changed.
+(() => {
+  window.PL_ARCHIVE = true;
+  const VIEW_KEY = "pl-viewas";
+  const data = fetch("archive.json", { cache: "no-cache" }).then(r => {
+    if (!r.ok) throw new Error("archive.json " + r.status);
+    return r.json();
+  });
+
+  // Same rules as private.signed() and private.sgn()
+  const signed = p => {
+    if (!p || typeof p.pts !== "number") return null;
+    const a = Math.abs(p.pts);
+    if (a === 0) return 0;
+    return p.side === "L" ? -a : p.side === "R" ? a : null;
+  };
+  const sgn = v => (Math.abs(v) < 0.05 ? 0 : Math.sign(v));
+
+  function leaderboard(a) {
+    const res = Object.entries(a.results.races || {}).map(([st, p]) => {
+      const v = signed(p);
+      const w = v !== null ? sgn(v) : p.side === "L" ? -1 : p.side === "R" ? 1 : null;
+      return { st, v, w };
+    }).filter(r => r.w !== null);
+    return a.players.map(pl => {
+      let called = 0, scored = 0, missSum = 0, missN = 0;
+      res.forEach(r => {
+        const g = signed((pl.races || {})[r.st]);
+        if (g === null) return;
+        scored++;
+        if (sgn(g) === r.w) called++;
+        if (r.st !== "MT" && r.v !== null) { missSum += Math.abs(g - r.v); missN++; }
+      });
+      return { id: pl.id, display_name: pl.name, grp: pl.grp, races_in: res.length, called, scored, avg_miss: missN ? missSum / missN : null };
+    });
+  }
+  function playersForecast(a) {
+    const by = {};
+    a.players.forEach(pl => Object.entries(pl.races || {}).forEach(([st, p]) => {
+      const m = signed(p);
+      if (m !== null) (by[st] = by[st] || []).push(m);
+    }));
+    return Object.entries(by).map(([race, ms]) => {
+      ms.sort((x, y) => x - y);
+      const k = ms.length, median = k % 2 ? ms[(k - 1) / 2] : (ms[k / 2 - 1] + ms[k / 2]) / 2; // percentile_cont(0.5)
+      return { race, median, n: k, n_left: ms.filter(m => m <= -0.05).length, n_right: ms.filter(m => m >= 0.05).length };
+    });
+  }
+
+  const readOnly = { data: null, error: { message: "Party Lines 2026 has ended. This archive can't be changed." } };
+  function query(table) {
+    const f = {};
+    let write = false;
+    const q = {};
+    ["select", "order", "limit"].forEach(m => (q[m] = () => q));
+    ["update", "upsert", "insert", "delete"].forEach(m => (q[m] = () => { write = true; return q; }));
+    q.eq = (k, v) => { f[k] = v; return q; };
+    q.maybeSingle = q.single = () => q;
+    q.then = (ok, bad) => data.then(a => {
+      if (write) return readOnly;
+      const pl = id => a.players.find(p => p.id === id);
+      if (table === "profiles") {
+        const p = pl(f.id);
+        // Viewers never get admin powers in the archive, so Results entry stays hidden
+        return { data: p ? { id: p.id, display_name: p.name, is_admin: false, grp: p.grp, grp_confirmed: true } : null, error: null };
+      }
+      if (table === "picks") {
+        if (f.user_id) { const p = pl(f.user_id); return { data: p ? { races: p.races, sealed: true, sealed_at: p.sealed_at } : null, error: null }; }
+        return { data: a.players.map(p => ({ user_id: p.id, races: p.races })), error: null };
+      }
+      if (table === "results") return { data: { id: 1, ...a.results }, error: null };
+      if (table === "benchmarks") return { data: a.models.map(m => ({ id: m.id, name: m.name, races: m.races })), error: null };
+      return { data: null, error: null };
+    }).then(ok, bad);
+    return q;
+  }
+  async function rpc(name) {
+    const a = await data;
+    if (name === "list_players") return { data: a.players.map(p => ({ id: p.id, display_name: p.name, is_admin: p.admin, grp: p.grp, sealed: true, sealed_at: p.sealed_at })).sort((x, y) => x.display_name.toLowerCase().localeCompare(y.display_name.toLowerCase())), error: null };
+    if (name === "leaderboard") return { data: leaderboard(a), error: null };
+    if (name === "players_forecast") return { data: playersForecast(a), error: null };
+    if (name === "my_deadline") return { data: "2026-11-03T23:00:00Z", error: null };
+    return readOnly;
+  }
+
+  // "Viewing as": the archive opens as the host, and visitors can switch to any player
+  let authCb = null;
+  const viewer = a => {
+    let id = null;
+    try { id = localStorage.getItem(VIEW_KEY); } catch (e) {}
+    if (!a.players.some(p => p.id === id)) id = (a.players.find(p => p.admin) || a.players[0]).id;
+    return id;
+  };
+  const sessionFor = id => ({ user: { id } });
+  window.PL_viewAs = id => {
+    try { localStorage.setItem(VIEW_KEY, id); } catch (e) {}
+    if (authCb) authCb("SIGNED_IN", sessionFor(id));
+  };
+
+  const client = {
+    auth: {
+      getSession: () => data.then(a => ({ data: { session: sessionFor(viewer(a)) } }), () => ({ data: { session: null } })),
+      onAuthStateChange: cb => { authCb = cb; return { data: { subscription: { unsubscribe() {} } } }; },
+      signOut: async () => ({ error: null }),
+      signInWithOtp: async () => readOnly,
+      verifyOtp: async () => readOnly,
+    },
+    from: query,
+    rpc,
+    channel: () => { const c = { on: () => c, subscribe: () => c }; return c; }, // nothing changes, so nothing to listen for
+    removeChannel: () => {},
+  };
+  window.supabase = { createClient: () => client };
+})();
